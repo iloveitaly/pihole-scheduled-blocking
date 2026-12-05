@@ -44,6 +44,16 @@ The container includes three scheduled scripts:
 
 The enable blocking script is helpful if you disable Pi-hole blocking completely for testing a website and forget to re-enable it. It will automatically re-enable blocking at the scheduled time.
 
+### Disable Blocking menu
+
+The web admin sidebar no longer offers **Indefinitely** under **Disable Blocking**. The other choices stay: 10 seconds, 30 seconds, 5 minutes, and Custom time.
+
+Custom time of 0 is the same request as Indefinitely (`POST /api/dns/blocking` with `timer: null`). The patched admin script refuses a missing, zero, or negative duration, so that field cannot turn blocking off with no timer.
+
+The change is applied with `patch --fuzz=0` while the image builds, against the web files shipped in `pihole/pihole:latest` (`/var/www/html/admin/scripts/lua/sidebar.lp` and `scripts/js/footer.js`; web interface v6.6.1 in Pi-hole Docker 2026.11.0). If those lines change upstream, the image build fails instead of quietly keeping Indefinitely.
+
+`pihole disable` with no duration, and a direct API call with `timer: null`, still disable blocking with no timer. That API is implemented in the `pihole-FTL` binary. The midnight `enable-blocking.sh` job turns blocking back on if it was left off.
+
 ### Inspecting DNS Server Choices
 
 

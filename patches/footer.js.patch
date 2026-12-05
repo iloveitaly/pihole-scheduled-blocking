@@ -1,0 +1,29 @@
+--- a/var/www/html/admin/scripts/js/footer.js
++++ b/var/www/html/admin/scripts/js/footer.js
+@@ -136,6 +136,15 @@
+       break;
+   }
+ 
++  // A missing, zero, or negative timer is posted as null, which disables
++  // blocking with no end time. That is the request behind "Indefinitely"
++  // and behind Custom time of 0. Only a positive duration may proceed.
++  const disableSeconds = Number.parseInt(duration, 10);
++  if (action === "disable" && !(disableSeconds > 0)) {
++    globalThis.alert("Blocking can only be disabled for a limited time.");
++    return;
++  }
++
+   btnStatus.html("<i class='fa fa-spinner fa-spin'> </i>");
+   $.ajax({
+     url: document.body.dataset.apiurl + "/dns/blocking",
+@@ -630,10 +639,6 @@
+   localStorage.removeItem("countDownTarget");
+   piholeChange("enable", "");
+ });
+-$("#pihole-disable-indefinitely").on("click", e => {
+-  e.preventDefault();
+-  piholeChange("disable", "0");
+-});
+ $("#pihole-disable-10s").on("click", e => {
+   e.preventDefault();
+   piholeChange("disable", "10");
