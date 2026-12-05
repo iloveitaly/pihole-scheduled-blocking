@@ -30,17 +30,30 @@ cd /home/pihole/scheduled-blocking
 
 # filter out all comments and blank lines in the whitelist file
 # quote each domain so wildcard entries like *.sentry.io are not glob-expanded
+#
+# v6 list.sh (see `pihole allow --help` / `pihole --allow-wild --help`):
+#   pihole allow              exact allow
+#   pihole --allow-wild       wildcard allow, stored as the regex (\.|^)domain$
+#   pihole --wild             wildcard deny
+# `pihole allow --wild` is parsed as allow and then --wild, and --wild
+# overwrites the target to a regex deny. --allow-wild also wraps the domain
+# itself, so a leading "*." must be stripped or it is baked into the regex.
 while IFS= read -r domain; do
-  if [[ "$domain" == *"*"* ]]; then
-    pihole allow --wild "$domain" --comment "from explicit allowlist"
+  if [[ "$domain" == \*.* ]]; then
+    # Drop the regex deny older install.sh revisions stored for this entry.
+    pihole --wild -d "$domain"
+    pihole --allow-wild "${domain#\*.}" --comment "from explicit allowlist"
+  elif [[ "$domain" == *"*"* ]]; then
+    echo "allowlist entry is not an exact domain or a *.domain wildcard: $domain" >&2
+    exit 1
   else
     pihole allow "$domain" --comment "from explicit allowlist"
   fi
   sleep 1
 done < <(grep -v '^#' ./allowlist | grep -v '^$')
 
-# allowlist-regex is separate from allowlist. `pihole allow` and `pihole allow --wild`
-# do not store a POSIX allow regex; on this v6 CLI `--wild` writes a regex deny.
+# allowlist-regex is separate from allowlist. --allow-wild stores (\.|^)domain$
+# and does not accept these POSIX patterns.
 while IFS= read -r pattern; do
   pihole --allow-regex "$pattern" --comment "from allowlist-regex" \
     || echo "allowlist-regex already present or rejected: $pattern"
@@ -59,12 +72,17 @@ EOF
 # set upstream DNS servers to Quad9 and CF as secondary
 # do NOT set ECS since that can expose your IP address to DNS servers (can impact scraping and reduce privacy)
 
-# first, we need to remove DNS settings completely from pi-hole config
-pihole -a setdns "" ""
-
-# why not use? `pihole -a setdns 9.9.9.9,149.112.112.112,2620:fe::fe,2620:fe::9`
-# without this, which DNS server is used is effectively random!
+# why not use? `pihole-FTL --config dns.upstreams '[ "9.9.9.9", "1.0.0.1" ]'`
+# without strict-order, which DNS server is used is effectively random!
 # https://discourse.pi-hole.net/t/fallback-secondary-upstream-dns/33753/3
+#
+# Pi-hole v5's `pihole -a setdns "" ""` is gone (`pihole -a` only prints help).
+# v6 keeps upstreams in pihole.toml. The docker entrypoint defaults an empty
+# list to Google (8.8.8.8, 8.8.4.4), and v6 does not load /etc/dnsmasq.d unless
+# misc.etc_dnsmasq_d is true (the default is false). Write the strict-order
+# file first, then enable the directory and clear FTL's own upstreams so the
+# only server= lines are Quad9 primary and Cloudflare secondary.
+# `pihole-FTL --config` restarts the embedded resolver in-process.
 
 # the order of the file below used to be reversed, but it looks like it properly respects the top-to-bottom ordering now
 
@@ -78,6 +96,9 @@ server=9.9.9.9
 # server=2606:4700:4700::1001
 server=1.0.0.1
 EOF
+
+pihole-FTL --config misc.etc_dnsmasq_d true
+pihole-FTL --config dns.upstreams '[]'
 
 # update all lists
 pihole -g

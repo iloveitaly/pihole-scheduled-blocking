@@ -45,9 +45,6 @@ start() {
     # Start crond for scheduled scripts (logrotate, pihole flush, gravity update etc)
     start_cron
 
-    # Install the logrotate config file
-    install_logrotate
-
     #migrate Gravity Database if needed:
     migrate_gravity
 
@@ -89,6 +86,13 @@ start() {
     echo "  [i] Version info:"
     printf "%b" "${versionsOutput}\\n" | sed 's/^/      /'
     echo ""
+
+    # custom install script!
+    if ! /home/pihole/scheduled-blocking/install.sh; then
+        echo "  [✗] Scheduled blocking install.sh failed!"
+        exit 1
+    fi
+    echo "  [✓] Scheduled blocking install.sh completed successfully"
 
     if [ "${TAIL_FTL_LOG:-1}" -eq 1 ]; then
         # Start tailing the FTL log file from the EOF position we recorded on container start
