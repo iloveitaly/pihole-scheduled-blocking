@@ -1,0 +1,14 @@
+--- a/var/www/html/admin/scripts/lua/sidebar.lp
++++ b/var/www/html/admin/scripts/lua/sidebar.lp
+@@ -95,11 +95,6 @@
+                     </a>
+                     <ul class="treeview-menu">
+                         <li>
+-                            <a href="<?=webhome?>#" id="pihole-disable-indefinitely">
+-                                <i class="fa fa-fw menu-icon fa-infinity"></i> Indefinitely
+-                            </a>
+-                        </li>
+-                        <li>
+                             <a href="<?=webhome?>#" id="pihole-disable-10s">
+                                 <i class="fa fa-fw menu-icon fa-clock"></i> For 10 seconds
+                             </a>
