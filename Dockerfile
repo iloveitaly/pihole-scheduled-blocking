@@ -14,13 +14,17 @@ LABEL org.opencontainers.image.source=https://github.com/iloveitaly/pihole-sched
 # start.sh crash-loops. Install util-linux setpriv and fail the build if the
 # command still resolves to BusyBox.
 RUN apk update && \
-  apk add --no-cache nano patch setpriv && \
+  apk add --no-cache nano patch setpriv curl tar gzip && \
   setpriv --version && \
   setpriv --version | grep -q 'util-linux' && \
   setpriv --reuid=pihole --regid=pihole --init-groups -- true
 
 RUN mkdir -p /home/pihole/scheduled-blocking
 COPY . /home/pihole/scheduled-blocking/
+
+# Install tasker (gronx) at build time instead of container start so boot
+# does not require GitHub access or mutate apk packages at runtime.
+RUN bash /home/pihole/scheduled-blocking/install-gronx.sh
 
 ENV BLOCK_TIME="0 20 * * *"
 ENV ALLOW_TIME="0 8 * * *"

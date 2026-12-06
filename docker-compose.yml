@@ -8,10 +8,12 @@ services:
     # We'll use host networking simply because it is way easier to setup.
     network_mode: host
 
-    # this is a very important line: if you bind the individual folders the data in the container
-    # will NOT be copied which nullifies most of the `install.sh` setup. You must use a named volume.
+    # Only persist /etc/pihole (and optionally /etc/dnsmasq.d). Never mount all of /etc,
+    # as that freezes /etc/apk, /etc/passwd, etc. across Alpine/Pi-hole image upgrades.
     volumes:
-      - pihole-config:/etc/
+      - pihole-config:/etc/pihole
+      - pihole-dnsmasq:/etc/dnsmasq.d
 
 volumes:
   pihole-config:
+  pihole-dnsmasq:

@@ -4,9 +4,11 @@ set -euo pipefail
 
 echo "######### Starting Scheduled Blocking Install #########"
 
-# Install tasker (gronx) for cron management
-cd /home/pihole/scheduled-blocking
-bash ./install-gronx.sh
+# tasker (gronx) is baked into the image at build time
+if [[ ! -x /usr/local/bin/tasker ]]; then
+  echo "ERROR: /usr/local/bin/tasker is missing" >&2
+  exit 1
+fi
 
 # https://github.com/blocklistproject/Lists
 # it's hard to tell how many uniques are across these lists, but it doesn't hurt to include them all
@@ -97,8 +99,17 @@ server=9.9.9.9
 server=1.0.0.1
 EOF
 
-pihole-FTL --config misc.etc_dnsmasq_d true
-pihole-FTL --config dns.upstreams '[]'
+if [[ "$(pihole-FTL --config misc.etc_dnsmasq_d)" != "true" ]]; then
+  pihole-FTL --config misc.etc_dnsmasq_d true
+fi
+
+if [[ "$(pihole-FTL --config dns.upstreams)" != "[]" ]]; then
+  if [[ -n "${FTLCONF_dns_upstreams:-}" ]]; then
+    echo "WARNING: FTLCONF_dns_upstreams is set in the environment; leaving dns.upstreams unchanged (unset FTLCONF_dns_upstreams to use strict-order upstreams from /etc/dnsmasq.d/02-strict.conf)" >&2
+  else
+    pihole-FTL --config dns.upstreams '[]'
+  fi
+fi
 
 # update all lists
 pihole -g

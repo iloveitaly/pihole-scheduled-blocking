@@ -10,7 +10,7 @@ Best way to use this is via `docker-compose`. Here's an example [docker-compose.
 
 [Here's the image on docker hub.](https://hub.docker.com/r/iloveitaly/pihole-scheduled-blocking)
 
-Note that if you update the image you may need to remove the volume completely if you are using `docker-compose.yml`. This is because we mount `/etc` to a volume and if the image update assumes a fully-updated `/etc` you will run into weird issues.
+Mount `/etc/pihole` (and optionally `/etc/dnsmasq.d`) rather than all of `/etc`. Mounting all of `/etc` freezes `/etc/apk`, `/etc/passwd`, and other OS files across image upgrades.
 
 ### Specific DNS Servers
 
