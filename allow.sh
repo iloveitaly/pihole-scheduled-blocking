@@ -9,6 +9,10 @@ echo "Running allow.sh"
 blockDomains=$(<./blocklist)
 
 for domain in ${blockDomains[@]}; do
-  pihole --wild -d $domain
+  if [[ "$domain" == =* ]]; then
+    pihole deny -d "${domain#=}"
+  else
+    pihole --wild -d "$domain"
+  fi
   sleep 1
 done

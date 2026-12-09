@@ -4,5 +4,5 @@
 (\.|^)aws\.amazon\.com$
 # Muse's hatch.metaaivm.com CNAMEs to edge-metaclaw-http.<cluster>.facebook.com,
 # which the facebook.com wildcard deny would block. Allow the whole domain so
-# that allow match stops CNAME inspection. facebook.com itself stays denied.
+# that allow match stops CNAME inspection. facebook.com and www.facebook.com are exact-blocked in blocklist.
 (\.|^)metaaivm\.com$
